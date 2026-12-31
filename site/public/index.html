@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CardDocket: all your credit cards, without handing over your Gmail</title>
+<meta name="description" content="A free, open-source app that runs on your own computer. It reads the credit card bills and spends your banks already mail you, and you pay from your own UPI app.">
+<link rel="canonical" href="https://carddocket.krtk.dev/"><link rel="icon" href="/icon.svg"><meta name="theme-color" content="#100d0a">
+<meta property="og:type" content="website"><meta property="og:url" content="https://carddocket.krtk.dev/"><meta property="og:title" content="CardDocket"><meta property="og:description" content="All your credit cards, without handing over your Gmail. Free, open source, on your own computer."><meta property="og:image" content="https://carddocket.krtk.dev/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="CardDocket. All your credit cards, without handing over your Gmail."><meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/red-hat-display.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add('js')</script>
+<style>
+@font-face{font-family:RH;src:url(/fonts/red-hat-display.woff2) format("woff2");font-weight:300 900;font-display:swap}
+@font-face{font-family:Rupee;src:url(/fonts/geist-ext.woff2) format("woff2");font-weight:100 900;unicode-range:U+20B9}
+
+/* The page is the same warm, dark room as the app. Colour comes from the cards; yellow is for the one main button and for what CardDocket finds in a mail. */
+:root{color-scheme:dark;--bg:#100d0a;--room:#17130f;--lift:#1a1511;--rise:#272019;--line:#2d251d;--fg:#f4ede1;--soft:#cdc3b2;--dim:#9a8f7e;--y:#fdce05;--ink:#17130f;--sage:#c5d3a0;--w:1160px;--gap:clamp(104px,13vw,184px);--ease:cubic-bezier(.22,.8,.24,1)}
+*{box-sizing:border-box}
+html{background:var(--bg);scroll-behavior:smooth;overflow-x:clip}
+body{margin:0;color:var(--soft);font:450 18px/1.6 RH,Rupee,system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3,p,ol,ul,figure{margin:0;padding:0}
+h1,h2,h3,strong,b{color:var(--fg)}
+h1,h2{text-wrap:balance;font-weight:500;letter-spacing:-.022em}
+h1{font-size:clamp(42px,5.1vw,72px);line-height:1.04}
+h2{font-size:clamp(31px,3.5vw,48px);line-height:1.1}
+h3{font-size:20px;line-height:1.35;font-weight:600;letter-spacing:-.01em}
+b,strong{font-weight:600}
+p{text-wrap:pretty}
+a{color:var(--fg);text-underline-offset:4px;text-decoration-thickness:1px;text-decoration-color:var(--dim)}
+a:hover{text-decoration-color:var(--y)}
+:focus-visible{outline:3px solid var(--y);outline-offset:4px;border-radius:6px}
+.wrap{width:min(100% - 48px,var(--w));margin-inline:auto}
+section{padding-top:var(--gap)}
+.lead{margin-top:20px;max-width:56ch}
+.skip{position:absolute;left:-999px}
+.skip:focus{left:24px;top:16px;z-index:9;background:var(--y);color:var(--ink);padding:10px 16px;border-radius:8px}
+.defs{position:absolute;width:0;height:0}
+
+nav{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:28px 0}
+nav img{display:block;width:186px;height:auto}
+nav ul{display:flex;gap:4px;list-style:none;align-items:center}
+nav li a{display:block;padding:9px 16px;border-radius:99px;font-size:16px;font-weight:500;color:var(--soft);text-decoration:none;transition:color .2s,background .2s}
+nav li a:hover{color:var(--fg);background:var(--lift)}
+nav li:last-child a{margin-left:10px;color:var(--fg);box-shadow:inset 0 0 0 1px var(--line)}
+
+.btn{display:inline-flex;align-items:center;min-height:54px;padding:0 30px;border-radius:99px;background:var(--y);color:var(--ink);font-weight:650;text-decoration:none;transition:background .2s,transform .2s}
+.btn:hover{background:#ffdc3d}
+.btn:active{transform:scale(.98)}
+.quiet{display:inline-flex;align-items:center;min-height:54px;font-weight:550}
+
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.04fr);gap:clamp(32px,5vw,72px);align-items:center;min-height:min(800px,calc(100svh - 96px));padding-bottom:40px}
+.hero .lead{margin-top:26px;font-size:20px;max-width:31em}
+.do{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:38px}
+
+/* the cards, lit from above like the ones in the app */
+.show{--cw:min(450px,39vw);position:relative;isolation:isolate;padding:calc(var(--cw)*.27) 0 0 calc(var(--cw)*.2);width:calc(var(--cw)*1.24);justify-self:end}
+.show::before{content:"";position:absolute;z-index:-1;left:54%;top:44%;width:calc(var(--cw)*2.5);height:calc(var(--cw)*1.9);transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,172,84,.17),rgba(255,172,84,.06) 50%,rgba(255,172,84,.015) 78%,rgba(255,172,84,0));pointer-events:none}
+.deck{position:relative;list-style:none;width:var(--cw);aspect-ratio:332/200;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.deck:active{cursor:grabbing}
+.card{position:absolute;inset:0;display:flex;flex-direction:column;padding:6% 6.5%;border-radius:calc(var(--cw)*.046);background-size:cover;overflow:hidden;color:#fff;font-size:calc(var(--cw)*.043);font-weight:550;line-height:1.3;text-shadow:0 1px 1px #0007;box-shadow:inset 0 1px 0 #ffffff4d,inset 0 0 0 1px #ffffff1f,0 2px 3px #0009,0 calc(var(--cw)*.075) calc(var(--cw)*.13) calc(var(--cw)*-.045) #000;z-index:calc(9 - var(--d));opacity:calc(4 - var(--d));transform:translate(calc(var(--d)*-6.5%),calc(var(--d)*-12.5%)) rotate(calc(-4deg - var(--d)*3deg));transition:transform .75s var(--ease),opacity .5s;will-change:transform}
+.card::before,.mini::before{content:"";position:absolute;inset:0;background:linear-gradient(118deg,#ffffff30 0,#ffffff00 36%,#00000000 60%,#0000003d 100%);pointer-events:none}
+.card::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:calc(var(--d)*.2);transition:opacity .75s var(--ease);pointer-events:none}
+.card>*,.mini>*{position:relative}
+.card.held{transition:none}
+.card span{display:flex;justify-content:space-between;align-items:center}
+.card b{font-weight:600;color:#fff}
+.card .nfc{width:5.4%;height:auto}
+.card .chip{width:12%;height:auto;margin:auto 0 5.5%}
+.card i{font-style:normal;letter-spacing:.08em}
+.due{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 20px;width:var(--cw);margin-top:calc(var(--cw)*.13)}
+.amt{display:flex;height:1.15em;overflow:hidden;color:var(--fg);font-size:clamp(36px,3.9vw,54px);line-height:1.15;font-weight:500;letter-spacing:-.03em}
+.amt span{display:block;transition:transform .7s var(--ease)}
+.amt span i{display:block;font-style:normal;height:1.15em}
+#when{margin-top:2px;color:var(--dim);font-size:17px}
+.ctl{display:flex;gap:8px;padding-bottom:4px}
+.ctl button{width:46px;height:46px;border:0;border-radius:50%;background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--soft);cursor:pointer;transition:background .2s,color .2s}
+.ctl button:hover{background:var(--rise);color:var(--fg)}
+.ctl svg{display:block;width:20px;height:20px;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ctl .pl{display:none;fill:currentColor}
+.ctl .off .pl{display:inline}
+.ctl .off .ps{display:none}
+
+/* the app itself, on its own stage */
+.try{text-align:center}
+.try .lead{margin-inline:auto;max-width:44ch}
+.stage{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,392px);justify-content:center;margin-top:clamp(48px,6vw,76px)}
+.stage::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:min(1180px,160vw);height:118%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,172,84,.15),rgba(255,172,84,.05) 52%,rgba(255,172,84,.013) 78%,rgba(255,172,84,0));pointer-events:none}
+.phone{height:clamp(640px,86svh,790px);padding:10px;border-radius:58px;background:#060504;box-shadow:inset 0 0 0 1.5px #55483a,inset 0 0 0 4px #15110d,0 60px 110px -50px #000}
+.phone iframe{display:block;width:100%;height:100%;border:0;border-radius:48px;background:var(--room)}
+
+/* a mail, and the row it becomes in the app */
+.mails{margin-top:56px;list-style:none;border-top:1px solid var(--line)}
+.mails li{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px clamp(32px,6vw,88px);align-items:center;padding:30px 0;border-bottom:1px solid var(--line)}
+.from{display:block;margin-bottom:6px;font-size:15px;line-height:1.5;font-weight:550;color:var(--dim)}
+.mails mark{color:var(--fg);background:linear-gradient(var(--y),var(--y)) 0 100%/100% 2px no-repeat;padding-bottom:2px;transition:background-size .5s var(--ease)}
+.mails s{text-decoration:none;color:var(--dim);background:linear-gradient(var(--dim),var(--dim)) 0 55%/100% 1.5px no-repeat;transition:background-size .9s var(--ease)}
+.got{display:flex;align-items:center;gap:16px;padding:16px 24px 16px 16px;border-radius:22px;background:var(--lift);box-shadow:inset 0 0 0 1px var(--line);transition:opacity .5s,transform .7s var(--ease)}
+.disc{flex:none;width:46px;height:46px;padding:11px;border-radius:50%;background:var(--rise);fill:none;stroke:var(--fg);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.got div{flex:1;min-width:0}
+.got h3{font-size:18px}
+.got div span{display:block;font-size:15px;line-height:1.45;color:var(--dim)}
+.got>b{font-size:22px;font-weight:500;letter-spacing:-.02em;white-space:nowrap}
+.no .got{background:none}
+.no .disc{background:none;stroke:var(--dim);box-shadow:inset 0 0 0 1px var(--line)}
+.no h3{color:var(--soft)}
+.js .wait mark:not(.in),.js .wait s:not(.in){background-size:0 2px}
+.js .wait .got{opacity:0;transform:translateX(-14px)}
+
+.pay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(48px,8vw,112px);align-items:center}
+.steps{list-style:none;margin-top:40px;counter-reset:n}
+.steps li{counter-increment:n}
+.steps button{position:relative;display:block;width:100%;padding:3px 0 26px 56px;border:0;background:none;text-align:left;font:inherit;color:var(--dim);cursor:pointer;transition:color .3s}
+.steps button::after{content:"";position:absolute;left:17px;top:36px;bottom:0;width:1.5px;background:var(--line)}
+.steps li:last-child button::after{display:none}
+.steps button::before{content:counter(n);position:absolute;left:0;top:0;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line);font-size:16px;font-weight:650;color:var(--dim);transition:background .3s,color .3s,box-shadow .3s}
+.steps b{display:block;font-size:20px;font-weight:600;color:var(--dim);transition:color .3s}
+.steps button:hover b,.steps [aria-current] b{color:var(--fg)}
+.steps [aria-current]{color:var(--soft)}
+.steps [aria-current]::before{background:var(--y);box-shadow:none;color:var(--ink)}
+.one{margin:10px 0 0 56px;padding:18px 22px;border-radius:18px;background:var(--lift);box-shadow:inset 0 0 0 1px var(--line);font-size:16.5px}
+.box{position:relative;height:620px;border-radius:44px;overflow:hidden;background:linear-gradient(#231b13,var(--room));box-shadow:inset 0 0 0 1px var(--line);color:var(--fg)}
+.mini{position:absolute;left:12%;right:12%;top:52px;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:332/200;padding:22px 24px;border-radius:18px;overflow:hidden;background-size:cover;color:#fff;font-weight:550;text-shadow:0 1px 1px #0007;box-shadow:inset 0 1px 0 #ffffff4d,inset 0 0 0 1px #ffffff1f,0 24px 40px -18px #000;transition:transform .8s var(--ease),filter .6s}
+.mini b{color:#fff}
+.mini span{letter-spacing:.08em}
+.box[data-at="1"] .mini,.box[data-at="2"] .mini{transform:translateY(-26px) scale(.92);filter:brightness(.5)}
+.box[data-at="3"] .mini{transform:rotate(-4deg) translateY(-6px)}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:366px;border-radius:32px 32px 0 0;background:#2c231a;box-shadow:inset 0 1px 0 #fff0d63d,0 -24px 60px #000a;transition:height .7s var(--ease)}
+.box[data-at="0"] .sheet{height:270px}
+.box[data-at="3"] .sheet{height:290px}
+.v{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:30px 32px;text-align:center;opacity:0;visibility:hidden;transform:translateY(16px);transition:opacity .25s,transform .5s var(--ease),visibility 0s .25s}
+.box[data-at="0"] .v0,.box[data-at="1"] .v1,.box[data-at="2"] .v2,.box[data-at="3"] .v3{opacity:1;visibility:visible;transform:none;transition:opacity .45s .2s,transform .6s .15s var(--ease),visibility 0s}
+.v p{color:var(--fg);font-weight:600;font-size:20px}
+.v strong{font-size:38px;line-height:46px;font-weight:500;letter-spacing:-.02em}
+.v>span{color:var(--soft)}
+.v0{align-items:stretch;gap:16px;text-align:left}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pick span{padding:12px 16px;border-radius:16px;background:#fff0d614;font-size:15px;line-height:22px}
+.pick b{display:block;font-size:19px;line-height:26px}
+.pick .on{background:var(--fg);color:#4d4336}
+.pick .on b{color:var(--ink)}
+.go{padding:15px;border-radius:99px;background:linear-gradient(#fbf5ea,#e6dac5);box-shadow:inset 0 1px 0 #fff;color:var(--ink);font-weight:650;text-align:center}
+.qr{position:relative;width:224px;margin-top:8px;padding:18px;border-radius:18px;background:#fff;overflow:hidden}
+.qr svg{display:block;width:100%;height:auto}
+.qr i{position:absolute;left:0;right:0;top:0;height:3px;background:var(--y);box-shadow:0 0 18px 6px #fdce0588;opacity:0}
+.pin{display:flex;gap:20px;margin:16px 0 4px}
+.pin i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--dim);background:#fff0}
+.box[data-at="2"] .pin i{background:var(--fg);box-shadow:inset 0 0 0 2px var(--fg)}
+.tick{width:84px;fill:none;stroke:var(--sage);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1}
+@media(prefers-reduced-motion:no-preference){
+.box[data-at="0"] .go{animation:press .5s 1.9s var(--ease)}
+@keyframes press{40%{transform:scale(.96);filter:brightness(.88)}}
+.box[data-at="1"] .qr i{animation:scan 1.9s .5s ease-in-out both}
+@keyframes scan{0%{top:0;opacity:0}15%{opacity:1}50%{top:calc(100% - 3px)}85%{opacity:1}100%{top:0;opacity:0}}
+.box[data-at="2"] .pin i{animation:dot .2s both}
+@keyframes dot{from{background:#fff0;box-shadow:inset 0 0 0 2px var(--dim)}}
+.pin i:nth-child(1){animation-delay:.8s!important}
+.pin i:nth-child(2){animation-delay:1.1s!important}
+.pin i:nth-child(3){animation-delay:1.35s!important}
+.pin i:nth-child(4){animation-delay:1.7s!important}
+.box[data-at="3"] .tick>*{animation:draw .7s .25s var(--ease) both}
+.box[data-at="3"] .tick path{animation-delay:.6s}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+
+.data ul,.warn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px clamp(28px,4vw,56px)}
+.data ul{list-style:none;margin-top:56px}
+.data li{padding-top:22px;border-top:1px solid var(--line)}
+.data li b{display:block;margin-bottom:4px}
+.warn{margin-top:48px;padding:30px 32px;border-radius:24px;background:var(--lift);box-shadow:inset 0 0 0 1px var(--line)}
+.warn p{grid-column:span 2}
+
+.scroll{margin-top:48px;overflow-x:auto}
+table{width:100%;min-width:680px;border-collapse:collapse;text-align:left}
+th,td{padding:19px 24px 19px 0;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{padding-bottom:14px;font-size:15px;font-weight:500;color:var(--dim)}
+tbody th{font-weight:600;color:var(--fg)}
+.ok::before,.na::before{content:"";display:inline-block;width:8px;height:8px;margin-right:10px;border-radius:50%;vertical-align:.1em}
+.ok::before{background:var(--sage)}
+.na::before{box-shadow:inset 0 0 0 1.5px var(--dim)}
+.more{margin-top:28px}
+
+/* setting it up: the one light surface on the page, the cream of the app's own Pay button */
+.start{width:min(100% - 32px,1320px);margin:var(--gap) auto 0;padding:clamp(56px,7vw,100px) 0;border-radius:44px;background:var(--fg);color:#4d4336}
+.start h2,.start h3,.start b{color:var(--ink)}
+.start a{color:var(--ink);text-decoration-color:#17130f80}
+.start a:hover{text-decoration-color:var(--ink)}
+.start :focus-visible{outline-color:var(--ink)}
+.set{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(40px,7vw,96px);align-items:start;margin-top:48px}
+.ways{display:grid;gap:18px}
+.agent{margin-top:14px}
+.agent p{margin-top:4px}
+.code{border-radius:24px;overflow:hidden;background:var(--ink)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:9px 9px 9px 24px;border-bottom:1px solid #fff0d61a;font-size:15px;font-weight:500;color:var(--dim)}
+.code pre{margin:0;padding:20px 24px 24px;color:var(--fg);font:15px/1.9 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.code button{min-height:44px;padding:0 20px;border:0;border-radius:99px;background:#fff0d61f;color:var(--fg);font:600 15px RH,sans-serif;cursor:pointer;transition:background .2s,color .2s}
+.code button:hover{background:var(--fg);color:var(--ink)}
+.code :focus-visible{outline-color:var(--y)}
+.set ol{list-style:none;counter-reset:s;display:grid;gap:30px}
+.set ol li{counter-increment:s;position:relative;padding-left:58px}
+.set ol li::before{content:counter(s);position:absolute;left:0;top:0;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ink);font-size:16px;font-weight:650;color:var(--ink)}
+.set ol h3{padding-top:4px;margin-bottom:2px}
+.after{margin-top:44px;max-width:60ch}
+
+footer{padding:64px 0 72px;font-size:16px;line-height:1.6;color:var(--dim)}
+footer .wrap{display:grid;grid-template-columns:auto minmax(0,62ch);gap:32px clamp(40px,8vw,120px);justify-content:space-between}
+footer img{display:block;width:170px;height:auto}
+footer p+p{margin-top:12px}
+
+@media(max-width:1020px){
+.hero{grid-template-columns:minmax(0,1fr);min-height:0;padding-top:24px}
+h1{font-size:clamp(42px,7.4vw,64px);max-width:13em}
+.show{--cw:min(450px,74vw);justify-self:center;margin-top:8px}
+}
+@media(max-width:760px){
+body{font-size:17px}
+.wrap{width:min(100% - 40px,var(--w))}
+nav li:not(:last-child){display:none}
+nav img{width:164px}
+.hero .lead{font-size:18px}
+.show{--cw:min(450px,72vw);width:calc(var(--cw)*1.16);padding-left:calc(var(--cw)*.16)}
+.due{width:auto;margin-left:calc(var(--cw)*-.16)}
+.amt{font-size:34px}
+.ctl{gap:6px}
+.ctl button{width:44px;height:44px}
+.phone{padding:8px;border-radius:48px}
+.phone iframe{border-radius:40px}
+.mails li,.pay,.data ul,.warn,.set,footer .wrap{grid-template-columns:minmax(0,1fr)}
+.warn p{grid-column:auto}
+.warn{padding:26px 24px;gap:10px}
+.mails li{padding:28px 0}
+.box{height:580px;border-radius:36px}
+.v{padding:24px}
+.code pre{padding:18px 20px 22px;font-size:14px}
+.bar{padding-left:20px}
+.one{margin-left:0}
+.start{width:100%;border-radius:32px}
+table{min-width:0}
+thead{position:absolute;clip-path:inset(50%)}
+tbody tr{display:block;padding:22px 0;border-bottom:1px solid var(--line)}
+tbody th,td{display:block;border:0;padding:0}
+tbody th{font-size:20px;margin-bottom:6px}
+td{display:flex;gap:16px}
+td::before{content:attr(data-l);flex:0 0 112px;color:var(--dim)}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
+</style></head><body>
+<a class="skip" href="#main">Skip to the content</a>
+<svg class="defs" aria-hidden="true"><defs>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f7e3ad"/><stop offset=".45" stop-color="#c79f55"/><stop offset=".6" stop-color="#ecd08d"/><stop offset="1" stop-color="#9c7535"/></linearGradient>
+<g id="chip"><rect x=".5" y=".5" width="41" height="31" rx="6" fill="url(#gold)" stroke="#7d5c26" stroke-opacity=".5"/><path d="M0 11h13M0 21h13M29 11h13M29 21h13M13 0v32M29 0v32M13 16h16" fill="none" stroke="#6b4d1c" stroke-opacity=".65"/></g>
+<path id="nfc" d="M3 8c1.6 2.4 1.6 5.6 0 8M8 5.500c2.800 4 2.800 9 0 13M13 3c4 5.600 4 12.400 0 18" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.7" stroke-linecap="round"/>
+</defs></svg>
+<header class="wrap"><nav aria-label="Main"><a href="/" aria-label="CardDocket, home"><img src="/logo.svg" width="194" height="32" alt="CardDocket"></a><ul><li><a href="#mail">How it works</a></li><li><a href="#data">Your data</a></li><li><a href="#banks">Banks</a></li><li><a href="https://github.com/kartikpuri95/carddocket">GitHub</a></li></ul></nav></header>
+<main id="main">
+<div class="wrap hero"><div><h1>All your credit cards, without handing over your Gmail</h1><p class="lead">CardDocket is a free, open-source app that runs on your own computer. It reads the bills and spends your banks already mail you, and you pay from your own UPI app.</p><div class="do"><a class="btn" href="#start">Set it up</a><a class="quiet" href="https://github.com/kartikpuri95/carddocket">Read the code</a></div></div>
+<div class="show" role="group" aria-label="Five made-up cards"><ul class="deck" id="deck">
+<li class="card" data-amt="25,024" data-due="Due in 6 days" style="--d:0;background-image:url(/cards/5012.svg)"><span><b>HDFC Regalia Gold</b><svg class="nfc" viewBox="0 0 20 24" aria-hidden="true"><use href="#nfc"/></svg></span><svg class="chip" viewBox="0 0 42 32" aria-hidden="true"><use href="#chip"/></svg><span><i>•••• 5012</i>HDFC Bank</span></li>
+<li class="card" data-amt="6,383.50" data-due="Due in 11 days" style="--d:1;background-image:url(/cards/5924.svg)"><span><b>Axis Ace</b><svg class="nfc" viewBox="0 0 20 24" aria-hidden="true"><use href="#nfc"/></svg></span><svg class="chip" viewBox="0 0 42 32" aria-hidden="true"><use href="#chip"/></svg><span><i>•••• 5924</i>Axis Bank</span></li>
+<li class="card" data-amt="7,283" data-due="Due in 14 days" style="--d:2;background-image:url(/cards/4100.svg)"><span><b>Amazon Pay ICICI</b><svg class="nfc" viewBox="0 0 20 24" aria-hidden="true"><use href="#nfc"/></svg></span><svg class="chip" viewBox="0 0 42 32" aria-hidden="true"><use href="#chip"/></svg><span><i>•••• 4100</i>ICICI Bank</span></li>
+<li class="card" data-amt="13,902" data-due="Due in 17 days" style="--d:3;background-image:url(/cards/7749.svg)"><span><b>IDFC FIRST Select</b><svg class="nfc" viewBox="0 0 20 24" aria-hidden="true"><use href="#nfc"/></svg></span><svg class="chip" viewBox="0 0 42 32" aria-hidden="true"><use href="#chip"/></svg><span><i>•••• 7749</i>IDFC FIRST</span></li>
+<li class="card" data-amt="7,397" data-due="Paid" style="--d:4;background-image:url(/cards/6836.svg)"><span><b>HDFC Millennia</b><svg class="nfc" viewBox="0 0 20 24" aria-hidden="true"><use href="#nfc"/></svg></span><svg class="chip" viewBox="0 0 42 32" aria-hidden="true"><use href="#chip"/></svg><span><i>•••• 6836</i>HDFC Bank</span></li>
+</ul>
+<div class="due"><div><p class="amt" id="amt">₹25,024</p><p id="when">Due in 6 days</p></div><div class="ctl"><button type="button" id="prev" aria-label="Previous card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="hold" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ps" d="M9 6v12M15 6v12"/><path class="pl" d="M8 5.500v13l10.500-6.500z"/></svg></button><button type="button" id="next" aria-label="Next card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div></div></div>
+
+<section id="try"><div class="wrap try"><h2>This is the real app. Go ahead and use it.</h2><p class="lead">The cards are made up, so press anything. Swipe through them, open one to see where the money went, or pay a bill.</p><div class="stage"><div class="phone"><iframe src="/demo/" title="The CardDocket app, with made-up cards" loading="lazy"></iframe></div></div></div></section>
+
+<section id="mail"><div class="wrap"><h2>Your bank already writes it all down</h2><p class="lead">Every spend, bill and payment lands in your inbox. CardDocket reads those mails and turns each one into something you can use.</p>
+<ul class="mails">
+<li><div><span class="from">HDFC Bank, spend alert</span><p>Rs. <mark>520.00</mark> has been debited from your HDFC Bank Credit Card ending <mark>5012</mark> towards <mark>ZOMATO</mark></p></div><div class="got"><svg class="disc" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.500 4v16M5 4v4.500a2.500 2.500 0 005 0V4M16.500 20v-7M16.500 13c-2 0-2.500-1.600-2.500-4 0-3 1-5 2.500-5z"/></svg><div><h3>Zomato</h3><span>Food and dining</span></div><b>₹520</b></div></li>
+<li><div><span class="from">HDFC Bank, monthly statement</span><p>Your HDFC Bank <mark>Regalia Gold</mark> Credit Card Statement, with a <mark>locked PDF</mark></p></div><div class="got"><svg class="disc" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 4h11v16l-2.700-1.600L12 20l-2.800-1.600L6.500 20zM9.500 8.500h5M9.500 12h5"/></svg><div><h3>December bill</h3><span>7 spends that add up to the bank's own total</span></div><b>₹25,024</b></div></li>
+<li><div><span class="from">IDFC FIRST Bank, payment received</span><p>Payment of Rs. <mark>13,902.00</mark> has been received on your FIRST Select Credit Card ending with XX<mark>7749</mark></p></div><div class="got"><svg class="disc" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 12.500l4.300 4.300 8.700-9.300"/></svg><div><h3>Bill paid</h3><span>Confirmed by the bank, not by you</span></div><b>₹13,902</b></div></li>
+<li class="no"><div><span class="from">Someone pretending to be your bank</span><p><s>Rs. 9,999.00 has been debited from your HDFC Bank Credit Card ending 5012</s></p></div><div class="got"><svg class="disc" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg><div><h3>Ignored</h3><span>Your bank's domain did not sign this mail</span></div></div></li>
+</ul></div></section>
+
+<section id="pay"><div class="wrap pay"><div><h2>You make the payment. CardDocket fills it in.</h2><ol class="steps" id="steps">
+<li><button type="button" aria-current="step"><b>Choose the amount</b><span>The full bill, or any other amount.</span></button></li>
+<li><button type="button"><b>Open your own UPI app</b><span>On a phone it opens by itself. On a laptop, you scan a QR code.</span></button></li>
+<li><button type="button"><b>Enter your PIN there</b><span>Check the name, then approve it. CardDocket never sees your PIN and cannot move money.</span></button></li>
+<li><button type="button"><b>Done</b><span>ICICI and IDFC FIRST mail you when it arrives, and CardDocket marks the bill as confirmed.</span></button></li></ol>
+<p class="one"><b>Start with ₹1.</b> Send ₹1 to each card first. Pay the full bill once you have seen it arrive.</p></div>
+<div class="box" id="box" data-at="0" role="img" aria-label="A payment, step by step: choose the amount, scan the code, enter your PIN in your UPI app, paid"><div class="mini" style="background-image:url(/cards/7749.svg)"><b>IDFC FIRST Select</b><span>•••• 7749</span></div><div class="sheet">
+<div class="v v0"><p>Pay IDFC FIRST Select</p><div class="pick"><span class="on">Full amount<b>₹13,902</b></span><span>Other amount<b>You choose</b></span></div><div class="go">Pay ₹13,902</div></div>
+<div class="v v1"><p>Scan with any UPI app</p><div class="qr"><svg aria-hidden="true" viewBox="0 0 29 29"><path stroke="#000" d="M0 0.5h7m6 0h1m1 0h2m1 0h1m3 0h7m-29 1h1m5 0h1m1 0h2m1 0h1m8 0h1m1 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m1 0h2m1 0h3m1 0h2m3 0h1m1 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m2 0h1m7 0h1m2 0h1m1 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m5 0h1m3 0h2m1 0h1m2 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m2 0h1m3 0h2m4 0h2m1 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-19 1h1m1 0h6m2 0h1m-20 1h3m1 0h2m2 0h2m1 0h1m2 0h1m3 0h2m5 0h2m-27 1h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h5m2 0h8m2 0h1m-28 1h1m4 0h1m1 0h5m1 0h5m3 0h2m2 0h2m-27 1h3m1 0h1m2 0h1m3 0h1m2 0h1m3 0h2m2 0h1m1 0h1m2 0h1m-29 1h1m1 0h6m2 0h3m2 0h3m3 0h1m1 0h1m2 0h3m-25 1h2m1 0h1m1 0h1m4 0h2m3 0h1m2 0h2m1 0h4m-28 1h2m2 0h2m3 0h4m1 0h1m1 0h4m2 0h3m1 0h2m-28 1h2m1 0h2m2 0h4m2 0h1m1 0h4m2 0h1m1 0h2m-26 1h1m1 0h1m2 0h2m2 0h3m1 0h1m2 0h3m1 0h1m3 0h2m1 0h1m-27 1h2m1 0h1m2 0h4m5 0h1m3 0h1m2 0h1m2 0h1m-27 1h1m1 0h6m5 0h4m5 0h1m3 0h1m-25 1h1m1 0h1m2 0h2m1 0h2m1 0h2m2 0h1m3 0h3m1 0h4m-28 1h4m1 0h1m1 0h2m1 0h1m1 0h1m2 0h11m-19 1h3m1 0h2m2 0h1m1 0h1m1 0h1m3 0h2m1 0h2m-29 1h7m2 0h5m2 0h2m1 0h2m1 0h1m1 0h1m1 0h2m-28 1h1m5 0h1m1 0h1m2 0h1m2 0h3m1 0h1m1 0h1m3 0h1m2 0h1m-28 1h1m1 0h3m1 0h1m3 0h3m1 0h2m2 0h1m1 0h9m-29 1h1m1 0h3m1 0h1m1 0h1m2 0h1m2 0h1m1 0h1m1 0h2m4 0h1m2 0h1m-28 1h1m1 0h3m1 0h1m1 0h1m3 0h7m1 0h1m2 0h1m2 0h1m1 0h1m-29 1h1m5 0h1m1 0h2m1 0h4m1 0h1m3 0h1m1 0h1m1 0h2m1 0h1m-28 1h7m5 0h1m2 0h1m2 0h3m1 0h2m1 0h1m1 0h1"/></svg><i></i></div></div>
+<div class="v v2"><p>In your UPI app</p><strong>₹13,902</strong><span>to IDFC FIRST Select</span><div class="pin"><i></i><i></i><i></i><i></i></div><span>UPI PIN</span></div>
+<div class="v v3"><svg class="tick" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="36" pathLength="1"/><path d="M25 41l11 11 20-23" pathLength="1"/></svg><strong>₹13,902 paid</strong><span>Confirmed by the bank</span></div>
+</div></div></div></section>
+
+<section id="data"><div class="wrap data"><h2>Your data stays on your computer</h2><p class="lead">There is no CardDocket server and no account to make. Your bills live in one private folder, and you can delete it whenever you like.</p><ul>
+<li><b>It only reads</b>CardDocket never sends, changes or deletes a mail.</li>
+<li><b>It looks only for card mail</b>It searches for mail from four banks, and for CRED payment receipts. All the code is open, so you can check.</li>
+<li><b>It talks only to Google</b>That is how it reads your mail. No analytics, no ads, nothing else.</li>
+</ul><div class="warn"><h3>Keeping it safe is your responsibility</h3><p>Your Gmail key, bills and statement passwords are saved on your computer, and CardDocket does not encrypt them. Use a computer only you use, with disk encryption on. Gmail has no "only bank mail" permission, so anyone who steals the key could read your whole mailbox, and with an app password also send mail from it.</p></div></div></section>
+
+<section id="banks"><div class="wrap"><h2>Banks it can read today</h2><p class="lead">CardDocket is not tested with every credit card, so yours may not work. How card bills can be paid is decided by the RBI, NPCI and the banks, and it can change at any time. Always send ₹1 first.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Supported banks"><table><thead><tr><th scope="col">Bank</th><th scope="col">Bills</th><th scope="col">Spends as they happen</th><th scope="col">How you pay</th></tr></thead><tbody>
+<tr><th scope="row">ICICI Bank</th><td data-l="Bills">Yes</td><td data-l="Live spends">Yes</td><td data-l="How you pay"><span class="ok">By UPI ID</span></td></tr>
+<tr><th scope="row">IDFC FIRST Bank</th><td data-l="Bills">Yes</td><td data-l="Live spends">Yes</td><td data-l="How you pay"><span class="ok">By UPI ID</span></td></tr>
+<tr><th scope="row">Axis Bank</th><td data-l="Bills">Yes</td><td data-l="Live spends">On the next bill</td><td data-l="How you pay"><span class="ok">By UPI ID</span></td></tr>
+<tr><th scope="row">HDFC Bank</th><td data-l="Bills">Yes</td><td data-l="Live spends">Yes</td><td data-l="How you pay"><span class="na">In an HDFC app</span></td></tr></tbody></table></div>
+<p class="more">Your bank is missing? <a href="https://github.com/kartikpuri95/carddocket/blob/main/docs/add-a-bank.md">Here is how to add it</a>.</p></div></section>
+
+<div class="start" id="start"><div class="wrap"><h2>Set it up on your computer</h2><div class="set"><div class="ways"><div class="code"><div class="bar">In your terminal<button type="button" class="copy" data-of="cmd">Copy</button></div><pre id="cmd">git clone https://github.com/kartikpuri95/carddocket.git
+cd carddocket
+./start</pre></div><div class="agent"><h3>Or ask your coding agent</h3><p>Paste this into Claude Code or Codex on your computer. Type passwords only into the CardDocket page, never into the chat.</p></div><div class="code"><div class="bar">For your coding agent<button type="button" class="copy" data-of="ask">Copy</button></div><pre id="ask">Set up CardDocket for me from https://github.com/kartikpuri95/carddocket. Read its AGENTS.md first and follow it.</pre></div></div><ol><li><h3>Run these three lines</h3>They work on macOS and Linux, and on Windows with WSL. You need Python 3.10 or newer.</li><li><h3>Connect Gmail, one of two ways</h3>Use a Google app password, in about two minutes. Or use a read-only Google sign-in with your own free Google project, in about ten. Either way, the key stays on your computer.</li><li><h3>Type your name and birth date</h3>Banks lock statements with them. Your birth date is not saved.</li></ol></div><p class="after">Only want a look? Run <b>./start demo</b> instead. The <a href="https://github.com/kartikpuri95/carddocket#readme">full guide</a> covers your phone, starting at login and common problems.</p></div></div>
+</main>
+<footer><div class="wrap"><div><img src="/logo.svg" width="176" height="29" alt="CardDocket" loading="lazy"></div><div><p>Made by <a href="https://krtk.dev">krtk.dev</a>. Free under the <a href="https://github.com/kartikpuri95/carddocket/blob/main/LICENSE">MIT licence</a>.</p><p><strong>Disclaimer.</strong> CardDocket is a personal, open-source project. It is not connected with or approved by the RBI, NPCI, CRED, Google, any bank or any UPI app, and their names belong to them. It is not financial advice and not a payment service. It is not tested with every credit card, and amounts, due dates or payment details can be wrong. Payment rules can change at any time.</p><p>Check everything with your bank before you pay. You use CardDocket at your own risk, without any warranty, and its makers are not liable for failed or late payments, fees, interest or other losses, as far as the law allows. All cards and amounts on this page are made up.</p></div></div></footer>
+<script>
+const $=q=>document.querySelector(q),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,sleep=ms=>new Promise(r=>setTimeout(r,ms)),ease='cubic-bezier(.22,.8,.24,1)';
+document.querySelectorAll('.copy').forEach(b=>b.onclick=async()=>{const t=$('#'+b.dataset.of);try{await navigator.clipboard.writeText(t.textContent);b.textContent='Copied'}catch{getSelection().selectAllChildren(t);b.textContent='Selected, now copy it'}setTimeout(()=>b.textContent='Copy',2500)});
+const seen=(n,f,at=.5)=>{const o=new IntersectionObserver(e=>e.some(x=>x.isIntersecting)&&(o.disconnect(),f()),{threshold:at});o.observe(n)};
+
+/* ---- the deck ---- */
+{const deck=$('#deck'),amt=$('#amt'),hold=$('#hold');let order=[...deck.children],busy=false,auto=!calm,over=false,shown=false,timer;
+const place=()=>order.forEach((c,i)=>c.style.setProperty('--d',i));
+const roll=text=>{const was=[...amt.children].map(c=>+c.dataset.n||0);amt.setAttribute('aria-label',text);
+ amt.replaceChildren(...[...text].map((ch,i)=>{const s=document.createElement('span');s.ariaHidden='true';if(/\d/.test(ch)){s.dataset.n=ch;for(let n=0;n<10;n++){const d=document.createElement('i');d.textContent=n;s.append(d)}s.style.transform=`translateY(${-1.15*(was[i]||0)}em)`}else s.textContent=ch;return s}));
+ amt.offsetWidth;[...amt.children].forEach((s,i)=>{if(s.dataset.n){s.style.transitionDelay=i*30+'ms';s.style.transform=`translateY(${-1.15*s.dataset.n}em)`}})};
+const tell=()=>{roll('\u20b9'+order[0].dataset.amt);$('#when').textContent=order[0].dataset.due};
+/* where a card rests when it is d places back; the same numbers as .card in the CSS */
+const rest=d=>`translate(${-6.5*d}%,${-12.5*d}%) rotate(${-4-3*d}deg)`;
+async function next(from,dir=1){if(busy)return;busy=true;const c=order.shift();order.push(c);
+ if(calm){place();tell();busy=false;return}
+ const out=`translate(${dir*118}%,-6%) rotate(${dir*13}deg)`;c.classList.add('held');order.slice(0,-1).forEach((x,i)=>x.style.setProperty('--d',i));tell();
+ const a=c.animate({transform:[from||rest(0),out]},{duration:from?260:420,easing:from?'ease-out':'cubic-bezier(.5,0,.4,1)',fill:'forwards'});await a.finished;
+ c.style.setProperty('--d',4);const b=c.animate([{transform:out,opacity:1},{transform:rest(2.6),opacity:1,offset:.7},{transform:rest(4),opacity:0}],{duration:620,easing:ease});a.cancel();await b.finished;c.classList.remove('held');busy=false}
+async function prev(){if(busy)return;busy=true;const c=order.pop();order.unshift(c);if(calm){place();tell();busy=false;return}
+ c.classList.add('held');order.slice(1).forEach((x,i)=>x.style.setProperty('--d',i+1));c.style.setProperty('--d',0);tell();
+ await c.animate([{transform:'translate(118%,-6%) rotate(13deg)',opacity:0},{opacity:1,offset:.3},{transform:rest(0),opacity:1}],{duration:700,easing:ease}).finished;c.classList.remove('held');busy=false}
+const set=on=>{auto=on;hold.classList.toggle('off',!on);hold.setAttribute('aria-label',on?'Pause':'Play')};
+const tick=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(auto&&shown&&!over&&!document.hidden)next();tick()},3200)};
+hold.onclick=()=>{set(!auto);if(auto)next();tick()};$('#next').onclick=()=>{set(false);next()};$('#prev').onclick=()=>{set(false);prev()};
+deck.onpointerenter=e=>{if(e.pointerType=='mouse')over=true};deck.onpointerleave=()=>over=false;
+let x0=null,dx=0,t0=0;
+deck.onpointerdown=e=>{if(busy||e.button)return;x0=e.clientX;dx=0;t0=e.timeStamp;deck.setPointerCapture(e.pointerId);order[0].classList.add('held')};
+deck.onpointermove=e=>{if(x0===null)return;dx=e.clientX-x0;order[0].style.transform=`translate(${dx}px,${-Math.abs(dx)*.05}px) rotate(${-4+dx*.045}deg)`};
+const drop=e=>{if(x0===null)return;const c=order[0],far=Math.abs(dx)>deck.offsetWidth*.22||Math.abs(dx)/(e.timeStamp-t0)>.55&&Math.abs(dx)>24;x0=null;const at=c.style.transform;c.classList.remove('held');if(far&&e.type=='pointerup'){set(false);c.style.transform='';next(at,Math.sign(dx))}else c.style.transform=''};
+deck.onpointerup=drop;deck.onpointercancel=drop;
+set(auto);roll('\u20b9'+order[0].dataset.amt);
+new IntersectionObserver(e=>shown=e.at(-1).isIntersecting,{threshold:.4}).observe(deck);tick();
+if(!calm)order.forEach((c,i)=>i<4&&c.animate([{transform:'translate(40%,150%) rotate(18deg)',opacity:0},{transform:rest(i),opacity:1}],{duration:1000,delay:(3-i)*130,easing:ease,fill:'backwards'}))}
+
+/* ---- CardDocket marks what it needs in a mail, then the row appears ---- */
+if(!calm)document.querySelectorAll('.mails li').forEach(li=>{li.classList.add('wait');seen(li,async()=>{
+ for(const m of li.querySelectorAll('mark,s')){m.classList.add('in');await sleep(240)}
+ await sleep(160);li.classList.remove('wait')},.6)});
+
+/* ---- a payment, step by step ---- */
+{const box=$('#box'),bs=[...document.querySelectorAll('#steps button')];let t;const show=n=>{box.dataset.at=n;bs.forEach((b,i)=>i==n?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'))};
+const play=n=>{clearTimeout(t);show(n);if(n<3)t=setTimeout(play,2700,n+1)};bs.forEach((b,i)=>b.onclick=()=>{clearTimeout(t);show(i)});if(!calm)seen(box,()=>play(0),.6)}
+</script>
+</body></html>

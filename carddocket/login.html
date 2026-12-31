@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17130f"><link rel="icon" href="/logo.svg"><title>CardDocket login</title>
+<style>
+@font-face{font-family:Geist;src:url(/geist-latin.woff2) format("woff2");font-weight:100 900;font-display:block}
+:root{color-scheme:dark;--bg:#17130f;--fg:#f4ede1;--mut:#b8ac97;--bad:#ffb29b;--line:rgba(255,240,214,.24)}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:400 16px/22px Geist,system-ui,sans-serif}
+main{max-width:360px;margin:12vh auto;padding:0 24px}img{width:64px;height:64px;border-radius:15px;display:block;margin-bottom:24px}
+h1{font-size:28px;line-height:34px;font-weight:500;margin:0}p{color:var(--mut);margin:10px 0 0}
+label{display:block;margin-top:22px}input{width:100%;margin-top:8px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#2c231a;color:inherit;font:inherit}
+button{margin-top:18px;width:100%;padding:12px;border:0;border-radius:12px;background:#f4ede1;color:#17130f;font:inherit;font-weight:500;cursor:pointer}
+.err{color:var(--bad);min-height:22px;margin-top:12px}
+</style></head>
+<body><main>
+<img src="/logo.svg" alt="">
+<h1>Log in</h1>
+<p>This CardDocket is on your home network. Enter the password set on the mini PC.</p>
+<form id="f"><label>Password<input name="password" type="password" autocomplete="current-password" required></label><p class="err" id="e" role="alert"></p><button>Continue</button></form>
+</main>
+<script>
+document.getElementById('f').onsubmit=async e=>{
+  e.preventDefault();
+  const err=document.getElementById('e');
+  err.textContent='';
+  try{
+    const r=await fetch('/api/login',{method:'POST',headers:{'X-CardDocket':'1','Content-Type':'application/json'},body:JSON.stringify({password:e.target.password.value})});
+    const j=await r.json();
+    if(!r.ok)throw Error(j.error||'Could not log in');
+    location.replace('/');
+  }catch(x){err.textContent=x.message}
+};
+</script></body></html>

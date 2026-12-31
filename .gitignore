@@ -1,0 +1,10 @@
+__pycache__/
+.DS_Store
+.env
+.env*
+.venv/
+.vercel/
+*.db
+*.pdf
+*.pyc
+client_secret*.json
